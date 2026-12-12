@@ -23,8 +23,20 @@ internal static class Win32Interop
     public const uint SWP_NOMOVE = 0x0002;
     public const uint SWP_NOACTIVATE = 0x0010;
 
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
     private const int DWMWCP_ROUND = 2;
+    private const int DWMSBT_TRANSIENTWINDOW = 3; // Acrylic backdrop on Win11
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MARGINS
+    {
+        public int cxLeftWidth;
+        public int cxRightWidth;
+        public int cyTopHeight;
+        public int cyBottomHeight;
+    }
 
     private const int WCA_ACCENT_POLICY = 19;
     private const int ACCENT_ENABLE_BLURBEHIND = 3;
@@ -78,6 +90,9 @@ internal static class Win32Interop
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int dwAttribute, ref int pvAttribute, int cbAttribute);
 
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS pMarInset);
+
     [DllImport("gdi32.dll")]
     public static extern IntPtr CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
 
@@ -124,10 +139,32 @@ internal static class Win32Interop
 
     public static void EnableAcrylicBlur(IntPtr hwnd, int opacityPercent)
     {
-        // Map 20..90% opacity to alpha byte (AABBGGRR format for Acrylic)
-        byte alpha = (byte)Math.Clamp((int)Math.Round(opacityPercent / 100.0 * 255.0), 40, 235);
-        // Dark slate tint: R=16, G=18, B=24 -> 0xAABBGGRR
-        uint gradientColor = ((uint)alpha << 24) | (0x18u << 16) | (0x12u << 8) | 0x10u;
+        try
+        {
+            var margins = new MARGINS
+            {
+                cxLeftWidth = -1,
+                cxRightWidth = -1,
+                cyTopHeight = -1,
+                cyBottomHeight = -1
+            };
+            DwmExtendFrameIntoClientArea(hwnd, ref margins);
+
+            int darkMode = 1;
+            DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkMode, sizeof(int));
+
+            int backdrop = DWMSBT_TRANSIENTWINDOW;
+            DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int));
+        }
+        catch
+        {
+            // Ignore on Windows 10
+        }
+
+        // Map 20..90% opacity to a translucent glass tint alpha (25..205) in AABBGGRR format
+        byte alpha = (byte)Math.Clamp((int)Math.Round((opacityPercent - 10) / 80.0 * 180.0 + 25.0), 25, 205);
+        // Cool liquid-glass tint: R=18, G=22, B=30 -> 0xAABBGGRR
+        uint gradientColor = ((uint)alpha << 24) | (0x1Eu << 16) | (0x16u << 8) | 0x12u;
 
         var accent = new AccentPolicy
         {

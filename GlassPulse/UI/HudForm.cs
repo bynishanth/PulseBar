@@ -34,15 +34,15 @@ public sealed class HudForm : Form
     // Cached GDI+ resources (zero per-paint allocations)
     private readonly Font _mainFont;
     private readonly Font _smallFont;
-    private readonly SolidBrush _bgBrush = new(Color.FromArgb(16, 18, 24));
-    private readonly SolidBrush _labelBrush = new(Color.FromArgb(145, 165, 185));
-    private readonly SolidBrush _normalTextBrush = new(Color.FromArgb(232, 238, 245));
-    private readonly SolidBrush _cyanBrush = new(Color.FromArgb(100, 210, 255));
-    private readonly SolidBrush _amberBrush = new(Color.FromArgb(255, 179, 71));
-    private readonly SolidBrush _coralBrush = new(Color.FromArgb(255, 94, 108));
-    private readonly SolidBrush _mutedBrush = new(Color.FromArgb(120, 132, 148));
-    private readonly Pen _borderPen = new(Color.FromArgb(65, 255, 255, 255), 1f);
-    private readonly Pen _dividerPen = new(Color.FromArgb(40, 255, 255, 255), 1f);
+    private readonly SolidBrush _labelBrush = new(Color.FromArgb(175, 195, 215));
+    private readonly SolidBrush _normalTextBrush = new(Color.FromArgb(245, 248, 255));
+    private readonly SolidBrush _cyanBrush = new(Color.FromArgb(115, 220, 255));
+    private readonly SolidBrush _amberBrush = new(Color.FromArgb(255, 185, 80));
+    private readonly SolidBrush _coralBrush = new(Color.FromArgb(255, 100, 115));
+    private readonly SolidBrush _mutedBrush = new(Color.FromArgb(150, 165, 182));
+    private readonly Pen _borderPen = new(Color.FromArgb(85, 255, 255, 255), 1f);
+    private readonly Pen _specularRimPen = new(Color.FromArgb(145, 255, 255, 255), 1f);
+    private readonly Pen _dividerPen = new(Color.FromArgb(55, 255, 255, 255), 1f);
     private readonly StringFormat _typoFormat = new(StringFormat.GenericTypographic)
     {
         FormatFlags = StringFormatFlags.MeasureTrailingSpaces
@@ -62,7 +62,7 @@ public sealed class HudForm : Form
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
-        BackColor = Color.FromArgb(16, 18, 24);
+        BackColor = Color.Black;
         ForeColor = Color.White;
         DoubleBuffered = true;
 
@@ -451,13 +451,14 @@ public sealed class HudForm : Form
     {
         Graphics g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
-        // Paint dark base for DWM acrylic tint
-        g.FillRectangle(_bgBrush, ClientRectangle);
+        // Color.Black (0,0,0) becomes true transparent glass under DwmExtendFrameIntoClientArea(-1)
+        g.Clear(Color.Black);
 
-        // Subtle 1px rounded border
+        // Liquid-glass frosted border + top specular highlight
         DrawRoundedBorder(g, new Rectangle(0, 0, Width - 1, Height - 1), CornerRadius);
+        g.DrawLine(_specularRimPen, CornerRadius, 1, Width - CornerRadius, 1);
 
         var cfg = _configService.Current;
         if (cfg.Layout == LayoutMode.HorizontalPill)
@@ -771,7 +772,6 @@ public sealed class HudForm : Form
 
             _mainFont.Dispose();
             _smallFont.Dispose();
-            _bgBrush.Dispose();
             _labelBrush.Dispose();
             _normalTextBrush.Dispose();
             _cyanBrush.Dispose();
@@ -779,6 +779,7 @@ public sealed class HudForm : Form
             _coralBrush.Dispose();
             _mutedBrush.Dispose();
             _borderPen.Dispose();
+            _specularRimPen.Dispose();
             _dividerPen.Dispose();
             _typoFormat.Dispose();
         }

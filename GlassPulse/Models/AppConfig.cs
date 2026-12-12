@@ -13,7 +13,7 @@ public sealed class AppConfig
     public LayoutMode Layout { get; set; } = LayoutMode.HorizontalPill;
 
     /// <summary>Opacity percentage between 20 and 90.</summary>
-    public int OpacityPercent { get; set; } = 70;
+    public int OpacityPercent { get; set; } = 45;
 
     /// <summary>Polling interval in milliseconds when on AC power (1000, 2000, 3000, 5000).</summary>
     public int PollingIntervalMs { get; set; } = 2000;

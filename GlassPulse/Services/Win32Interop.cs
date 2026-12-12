@@ -128,13 +128,7 @@ internal static class Win32Interop
         {
             // Ignore on older Windows 10 builds
         }
-
-        // Also apply a matching GDI region so acrylic blur clips cleanly to the rounded border
-        IntPtr rgn = CreateRoundRectRgn(0, 0, width + 1, height + 1, cornerRadius * 2, cornerRadius * 2);
-        if (rgn != IntPtr.Zero)
-        {
-            SetWindowRgn(hwnd, rgn, true);
-        }
+        // Do NOT call SetWindowRgn here: a GDI HRGN disables DWM Acrylic blur on Windows 11.
     }
 
     public static void EnableAcrylicBlur(IntPtr hwnd, int opacityPercent)
@@ -161,10 +155,10 @@ internal static class Win32Interop
             // Ignore on Windows 10
         }
 
-        // Map 20..90% opacity to a translucent glass tint alpha (25..205) in AABBGGRR format
-        byte alpha = (byte)Math.Clamp((int)Math.Round((opacityPercent - 10) / 80.0 * 180.0 + 25.0), 25, 205);
-        // Cool liquid-glass tint: R=18, G=22, B=30 -> 0xAABBGGRR
-        uint gradientColor = ((uint)alpha << 24) | (0x1Eu << 16) | (0x16u << 8) | 0x12u;
+        // Map 20..90% opacity to a lighter, luminous glass alpha (18..145) in AABBGGRR format
+        byte alpha = (byte)Math.Clamp((int)Math.Round((opacityPercent - 20) / 70.0 * 127.0 + 18.0), 18, 145);
+        // Neutral cool-glass tint so background colors refract softly through the blur: R=24, G=28, B=38
+        uint gradientColor = ((uint)alpha << 24) | (0x26u << 16) | (0x1Cu << 8) | 0x18u;
 
         var accent = new AccentPolicy
         {

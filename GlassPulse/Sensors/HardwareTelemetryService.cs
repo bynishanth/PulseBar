@@ -288,6 +288,8 @@ public sealed class HardwareTelemetryService : IDisposable
             }
         }
 
+        snapshot.CpuTempCelsius ??= NativeTelemetryFallback.ReadAcpiTempCelsius();
+
         // 6. GPU (with dGPU sleep protection on battery)
         SampleGpu(ref snapshot, protectDiscreteGpuOnBattery);
 

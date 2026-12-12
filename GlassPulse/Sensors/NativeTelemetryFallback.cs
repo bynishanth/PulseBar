@@ -397,4 +397,46 @@ internal static class NativeTelemetryFallback
     public static void ClearProcessCache() => _procCpuCache.Clear();
 
     #endregion
+
+    #region ACPI Thermal Zone Fallback (root\WMI)
+
+    private static System.Management.ManagementObjectSearcher? _thermalSearcher;
+    private static bool _thermalSearchFailed;
+
+    public static int? ReadAcpiTempCelsius()
+    {
+        if (_thermalSearchFailed) return null;
+
+        try
+        {
+            _thermalSearcher ??= new System.Management.ManagementObjectSearcher(
+                @"root\WMI",
+                "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
+
+            int? maxCelsius = null;
+            using var results = _thermalSearcher.Get();
+            foreach (System.Management.ManagementBaseObject obj in results)
+            {
+                using (obj)
+                {
+                    if (obj["CurrentTemperature"] is uint rawTenthsKelvin && rawTenthsKelvin > 2732)
+                    {
+                        int c = (int)Math.Round(rawTenthsKelvin / 10.0 - 273.15);
+                        if (c is > 10 and < 130 && (maxCelsius is null || c > maxCelsius.Value))
+                        {
+                            maxCelsius = c;
+                        }
+                    }
+                }
+            }
+            return maxCelsius;
+        }
+        catch
+        {
+            _thermalSearchFailed = true;
+            return null;
+        }
+    }
+
+    #endregion
 }

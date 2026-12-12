@@ -1,6 +1,6 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
-namespace GlassPulse.Models;
+namespace PulseBar.Models;
 
 public enum LayoutMode
 {

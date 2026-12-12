@@ -1,14 +1,14 @@
-param(
+﻿param(
     [ValidateSet("Release", "Debug")]
     [string]$Configuration = "Release"
 )
 
 $ErrorActionPreference = "Stop"
 
-$projectPath = Join-Path $PSScriptRoot "GlassPulse\GlassPulse.csproj"
+$projectPath = Join-Path $PSScriptRoot "PulseBar\PulseBar.csproj"
 $publishDir = Join-Path $PSScriptRoot "publish"
 
-Write-Host "Restoring and publishing GlassPulse ($Configuration, win-x64, single-file)..." -ForegroundColor Cyan
+Write-Host "Restoring and publishing PulseBar ($Configuration, win-x64, single-file)..." -ForegroundColor Cyan
 
 $publishArgs = @(
     "publish", $projectPath,
@@ -26,7 +26,7 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-$exePath = Join-Path $publishDir "GlassPulse.exe"
+$exePath = Join-Path $publishDir "PulseBar.exe"
 if (Test-Path $exePath) {
     $sizeMb = [Math]::Round((Get-Item $exePath).Length / 1MB, 2)
     Write-Host "Published single-file executable: $exePath ($sizeMb MB)" -ForegroundColor Green

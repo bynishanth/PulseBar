@@ -1,8 +1,8 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
-using GlassPulse.Models;
+using PulseBar.Models;
 
-namespace GlassPulse.Sensors;
+namespace PulseBar.Sensors;
 
 internal static class NativeTelemetryFallback
 {

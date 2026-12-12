@@ -1,4 +1,4 @@
-namespace GlassPulse.Models;
+﻿namespace PulseBar.Models;
 
 public readonly record struct ProcessMetric(string Name, double RamMb, double CpuPercent);
 

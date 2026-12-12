@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -12,10 +12,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>GlassPulse</AssemblyName>
-    <RootNamespace>GlassPulse</RootNamespace>
+    <AssemblyName>PulseBar</AssemblyName>
+    <RootNamespace>PulseBar</RootNamespace>
     <Version>1.0.0</Version>
-    <Authors>GlassPulse</Authors>
+    <Authors>PulseBar</Authors>
     <Description>Ultra-lightweight transparent desktop system monitor overlay for Windows</Description>
     <!-- Single-file & size/memory optimization -->
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>

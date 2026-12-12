@@ -1,6 +1,6 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
-namespace GlassPulse.Services;
+namespace PulseBar.Services;
 
 /// <summary>
 /// Manages boot-to-shutdown persistence via Windows Task Scheduler (ONLOGON with HIGHEST privileges)
@@ -8,7 +8,7 @@ namespace GlassPulse.Services;
 /// </summary>
 public static class StartupTaskService
 {
-    private const string TaskName = "GlassPulse";
+    private const string TaskName = "PulseBar";
 
     public static bool IsEnabled()
     {

@@ -1,12 +1,12 @@
-using GlassPulse.Sensors;
-using GlassPulse.Services;
-using GlassPulse.UI;
+﻿using PulseBar.Sensors;
+using PulseBar.Services;
+using PulseBar.UI;
 
-namespace GlassPulse;
+namespace PulseBar;
 
 internal static class Program
 {
-    private const string MutexName = @"Local\GlassPulse_SingleInstance_Mutex";
+    private const string MutexName = @"Local\PulseBar_SingleInstance_Mutex";
 
     [STAThread]
     private static int Main(string[] args)

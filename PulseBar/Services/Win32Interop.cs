@@ -1,6 +1,6 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 
-namespace GlassPulse.Services;
+namespace PulseBar.Services;
 
 internal static class Win32Interop
 {

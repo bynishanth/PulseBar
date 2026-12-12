@@ -1,4 +1,4 @@
-# GlassPulse
+﻿# PulseBar
 
 > Ultra-lightweight, transparent desktop system monitor overlay for Windows 10/11 built with **C# (.NET 8)**, **native WinForms/Win32 GDI+**, and **DWM Acrylic blur-behind**.
 
@@ -15,7 +15,7 @@ No Electron, no WebView2, no background bloat. Designed to run continuously from
 - **Two Switchable Layouts:**
   - **Horizontal Pill:** Ultra-thin bar ideal for pinning to the top edge of your screen.
   - **Vertical Card:** Compact stack ideal for a screen corner.
-- **Smart Thermal Color Coding:** Indicator dot and text shift subtly by temperature (`<70°C` white/cyan, `70–84°C` amber, `>=85°C` coral red).
+- **Smart Thermal Color Coding:** Indicator dot and text shift subtly by temperature (`<70Â°C` white/cyan, `70â€“84Â°C` amber, `>=85Â°C` coral red).
 - **Hover-to-Peek Details:** Hover `>600ms` when unlocked to expand NVMe SSD temperature and the Top 3 RAM/CPU-consuming processes.
 - **Stealth & Ghost Mode:** Hidden from Taskbar & Alt+Tab (`WS_EX_TOOLWINDOW`), snaps to screen edges, validates multi-monitor bounds, and supports `WS_EX_TRANSPARENT` click-through mode.
 - **Zero-UAC Boot Persistence:** Uses Windows Task Scheduler (`ONLOGON` with highest privileges) via the tray menu. 100% offline, zero telemetry.
@@ -31,7 +31,7 @@ No Electron, no WebView2, no background bloat. Designed to run continuously from
 | **Quick Show / Hide** | Double-click System Tray icon |
 | **Move & Edge Snap** | Left-click drag (when unlocked) |
 | **Settings & Toggles** | Right-click System Tray icon |
-| **Remove Startup Task** | `GlassPulse.exe --uninstall-startup` |
+| **Remove Startup Task** | `PulseBar.exe --uninstall-startup` |
 
 ---
 
@@ -43,7 +43,7 @@ No Electron, no WebView2, no background bloat. Designed to run continuously from
 winget install namazso.PawnIO
 ```
 
-*(If PawnIO is not installed, GlassPulse continues running normally using native Windows APIs for CPU %, RAM, Network, and Battery.)*
+*(If PawnIO is not installed, PulseBar continues running normally using native Windows APIs for CPU %, RAM, Network, and Battery.)*
 
 ---
 
@@ -55,39 +55,39 @@ winget install namazso.PawnIO
 
 ### Build
 ```powershell
-dotnet build GlassPulse.sln -c Release -p:Platform=x64
+dotnet build PulseBar.sln -c Release -p:Platform=x64
 ```
 
 ### Publish Single-File Self-Contained Executable
 ```powershell
 .\build.ps1
 ```
-Output is written to `publish\GlassPulse.exe`. User configuration is stored locally at `%AppData%\GlassPulse\config.json`.
+Output is written to `publish\PulseBar.exe`. User configuration is stored locally at `%AppData%\PulseBar\config.json`.
 
 ---
 
 ## Project Structure
 
 ```text
-├── GlassPulse.sln
-├── build.ps1                      # Single-file self-contained publisher
-└── GlassPulse/
-    ├── Program.cs                 # Single-instance Mutex & app entrypoint
-    ├── app.manifest               # PerMonitorV2 DPI & asInvoker manifest
-    ├── Models/
-    │   ├── AppConfig.cs           # JSON source-generated config model
-    │   └── TelemetrySnapshot.cs   # Display-equality struct for zero-waste repaints
-    ├── Sensors/
-    │   ├── HardwareTelemetryService.cs  # LibreHardwareMonitorLib + dGPU sleep guard
-    │   └── NativeTelemetryFallback.cs   # Win32 fallbacks & on-demand process sampler
-    ├── Services/
-    │   ├── ConfigService.cs       # %AppData%\GlassPulse\config.json persistence
-    │   ├── HotkeyService.cs       # Global RegisterHotKey manager
-    │   ├── StartupTaskService.cs  # Windows Task Scheduler ONLOGON persistence
-    │   └── Win32Interop.cs        # DWM Acrylic, rounded corners, click-through, trimming
-    └── UI/
-        ├── HudForm.cs             # Double-buffered GDI+ transparent HUD
-        └── TrayController.cs      # System tray icon & context menu
+â”œâ”€â”€ PulseBar.sln
+â”œâ”€â”€ build.ps1                      # Single-file self-contained publisher
+â””â”€â”€ PulseBar/
+    â”œâ”€â”€ Program.cs                 # Single-instance Mutex & app entrypoint
+    â”œâ”€â”€ app.manifest               # PerMonitorV2 DPI & asInvoker manifest
+    â”œâ”€â”€ Models/
+    â”‚   â”œâ”€â”€ AppConfig.cs           # JSON source-generated config model
+    â”‚   â””â”€â”€ TelemetrySnapshot.cs   # Display-equality struct for zero-waste repaints
+    â”œâ”€â”€ Sensors/
+    â”‚   â”œâ”€â”€ HardwareTelemetryService.cs  # LibreHardwareMonitorLib + dGPU sleep guard
+    â”‚   â””â”€â”€ NativeTelemetryFallback.cs   # Win32 fallbacks & on-demand process sampler
+    â”œâ”€â”€ Services/
+    â”‚   â”œâ”€â”€ ConfigService.cs       # %AppData%\PulseBar\config.json persistence
+    â”‚   â”œâ”€â”€ HotkeyService.cs       # Global RegisterHotKey manager
+    â”‚   â”œâ”€â”€ StartupTaskService.cs  # Windows Task Scheduler ONLOGON persistence
+    â”‚   â””â”€â”€ Win32Interop.cs        # DWM Acrylic, rounded corners, click-through, trimming
+    â””â”€â”€ UI/
+        â”œâ”€â”€ HudForm.cs             # Double-buffered GDI+ transparent HUD
+        â””â”€â”€ TrayController.cs      # System tray icon & context menu
 ```
 
 ---

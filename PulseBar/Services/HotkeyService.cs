@@ -1,4 +1,4 @@
-namespace GlassPulse.Services;
+﻿namespace PulseBar.Services;
 
 public sealed class HotkeyService : IDisposable
 {

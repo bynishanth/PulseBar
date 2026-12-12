@@ -1,8 +1,8 @@
-using System.Drawing.Drawing2D;
-using GlassPulse.Models;
-using GlassPulse.Services;
+﻿using System.Drawing.Drawing2D;
+using PulseBar.Models;
+using PulseBar.Services;
 
-namespace GlassPulse.UI;
+namespace PulseBar.UI;
 
 public sealed class TrayController : IDisposable
 {
@@ -40,13 +40,13 @@ public sealed class TrayController : IDisposable
         _configService = configService;
         _hudForm = hudForm;
 
-        _trayIcon = CreateGlassPulseIcon();
+        _trayIcon = CreatePulseBarIcon();
         _menu = BuildMenu();
 
         _notifyIcon = new NotifyIcon
         {
             Icon = _trayIcon,
-            Text = "GlassPulse System Monitor",
+            Text = "PulseBar System Monitor",
             ContextMenuStrip = _menu,
             Visible = true
         };
@@ -190,7 +190,7 @@ public sealed class TrayController : IDisposable
         {
             _notifyIcon.ShowBalloonTip(
                 3500,
-                "GlassPulse Startup",
+                "PulseBar Startup",
                 err ?? "Failed to update Windows Task Scheduler.",
                 ToolTipIcon.Warning);
         }
@@ -237,7 +237,7 @@ public sealed class TrayController : IDisposable
         _startOnBootItem.Checked = cfg.StartOnBoot || StartupTaskService.IsEnabled();
     }
 
-    private static Icon CreateGlassPulseIcon()
+    private static Icon CreatePulseBarIcon()
     {
         using var bmp = new Bitmap(16, 16);
         using (var g = Graphics.FromImage(bmp))

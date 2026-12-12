@@ -1,7 +1,7 @@
-using GlassPulse.Models;
+﻿using PulseBar.Models;
 using LibreHardwareMonitor.Hardware;
 
-namespace GlassPulse.Sensors;
+namespace PulseBar.Sensors;
 
 /// <summary>
 /// Initializes hardware sensor handles ONCE at startup via LibreHardwareMonitorLib (PawnIO)

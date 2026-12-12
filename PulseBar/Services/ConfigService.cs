@@ -1,7 +1,7 @@
-using System.Text.Json;
-using GlassPulse.Models;
+﻿using System.Text.Json;
+using PulseBar.Models;
 
-namespace GlassPulse.Services;
+namespace PulseBar.Services;
 
 public sealed class ConfigService
 {
@@ -14,7 +14,7 @@ public sealed class ConfigService
     {
         _configDirectory = customDirectory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "GlassPulse");
+            "PulseBar");
         _configFilePath = Path.Combine(_configDirectory, "config.json");
         Current = Load();
     }

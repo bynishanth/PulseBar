@@ -453,18 +453,9 @@ public sealed class HudForm : Form
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
-        // Color.Black (0,0,0) becomes true transparent glass under DwmExtendFrameIntoClientArea(-1)
+        // Color.Black (0,0,0) becomes true transparent glass under DwmExtendFrameIntoClientArea(-1).
+        // Do NOT FillRectangle over it in GDI+, or pixels become non-zero RGB and turn opaque!
         g.Clear(Color.Black);
-
-        // Apple Liquid Glass top-to-bottom luminous sheen + curved specular rim
-        using (var sheenBrush = new LinearGradientBrush(
-            new Point(0, 0),
-            new Point(0, Height),
-            Color.FromArgb(52, 255, 255, 255),
-            Color.FromArgb(14, 255, 255, 255)))
-        {
-            g.FillRectangle(sheenBrush, ClientRectangle);
-        }
 
         DrawRoundedBorder(g, new Rectangle(0, 0, Width - 1, Height - 1), 8);
         using (var topArc = new GraphicsPath())

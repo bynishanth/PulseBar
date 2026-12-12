@@ -143,22 +143,16 @@ internal static class Win32Interop
                 cyBottomHeight = -1
             };
             DwmExtendFrameIntoClientArea(hwnd, ref margins);
-
-            int darkMode = 1;
-            DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkMode, sizeof(int));
-
-            int backdrop = DWMSBT_TRANSIENTWINDOW;
-            DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int));
         }
         catch
         {
-            // Ignore on Windows 10
+            // Ignore
         }
 
-        // Map 20..90% opacity to a light frosted glass alpha (14..110) in AABBGGRR format
-        byte alpha = (byte)Math.Clamp((int)Math.Round((opacityPercent - 20) / 70.0 * 96.0 + 14.0), 14, 110);
-        // Subtle luminous neutral-cool tint so Apple-style frosted glass stays bright & refractive: R=38, G=44, B=58
-        uint gradientColor = ((uint)alpha << 24) | (0x3Au << 16) | (0x2Cu << 8) | 0x26u;
+        // Map 20..90% opacity to a translucent glass alpha (12..130) in AABBGGRR format
+        byte alpha = (byte)Math.Clamp((int)Math.Round((opacityPercent - 20) / 70.0 * 118.0 + 12.0), 12, 130);
+        // Subtle cool-glass tint so background colors refract cleanly through DWM Acrylic blur
+        uint gradientColor = ((uint)alpha << 24) | (0x28u << 16) | (0x20u << 8) | 0x1Cu;
 
         var accent = new AccentPolicy
         {

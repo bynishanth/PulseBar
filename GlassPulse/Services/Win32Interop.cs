@@ -155,10 +155,10 @@ internal static class Win32Interop
             // Ignore on Windows 10
         }
 
-        // Map 20..90% opacity to a lighter, luminous glass alpha (18..145) in AABBGGRR format
-        byte alpha = (byte)Math.Clamp((int)Math.Round((opacityPercent - 20) / 70.0 * 127.0 + 18.0), 18, 145);
-        // Neutral cool-glass tint so background colors refract softly through the blur: R=24, G=28, B=38
-        uint gradientColor = ((uint)alpha << 24) | (0x26u << 16) | (0x1Cu << 8) | 0x18u;
+        // Map 20..90% opacity to a light frosted glass alpha (14..110) in AABBGGRR format
+        byte alpha = (byte)Math.Clamp((int)Math.Round((opacityPercent - 20) / 70.0 * 96.0 + 14.0), 14, 110);
+        // Subtle luminous neutral-cool tint so Apple-style frosted glass stays bright & refractive: R=38, G=44, B=58
+        uint gradientColor = ((uint)alpha << 24) | (0x3Au << 16) | (0x2Cu << 8) | 0x26u;
 
         var accent = new AccentPolicy
         {

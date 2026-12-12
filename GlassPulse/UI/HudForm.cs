@@ -456,18 +456,25 @@ public sealed class HudForm : Form
         // Color.Black (0,0,0) becomes true transparent glass under DwmExtendFrameIntoClientArea(-1)
         g.Clear(Color.Black);
 
-        // Apple Liquid Glass top-to-bottom luminous sheen + frosted rim
+        // Apple Liquid Glass top-to-bottom luminous sheen + curved specular rim
         using (var sheenBrush = new LinearGradientBrush(
             new Point(0, 0),
             new Point(0, Height),
-            Color.FromArgb(36, 255, 255, 255),
-            Color.FromArgb(4, 255, 255, 255)))
+            Color.FromArgb(52, 255, 255, 255),
+            Color.FromArgb(14, 255, 255, 255)))
         {
             g.FillRectangle(sheenBrush, ClientRectangle);
         }
 
         DrawRoundedBorder(g, new Rectangle(0, 0, Width - 1, Height - 1), 8);
-        g.DrawLine(_specularRimPen, 10, 1, Width - 10, 1);
+        using (var topArc = new GraphicsPath())
+        {
+            int d = 16;
+            topArc.AddArc(1, 1, d, d, 195, 75);
+            topArc.AddLine(1 + 8, 1, Width - 1 - 8, 1);
+            topArc.AddArc(Width - 1 - d, 1, d, d, 270, 75);
+            g.DrawPath(_specularRimPen, topArc);
+        }
 
         var cfg = _configService.Current;
         if (cfg.Layout == LayoutMode.HorizontalPill)

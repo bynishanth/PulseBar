@@ -9,13 +9,13 @@ No Electron, no WebView2, no background bloat. Designed to run continuously from
 ## Highlights
 
 - **Minimal Footprint:** Hardware sensor handles initialized once at startup; UI repaints only when displayed values change; polling pauses automatically when Windows is locked (`SessionSwitch`).
-- **Laptop-Safe Telemetry:** Powered by `LibreHardwareMonitorLib` (signed **PawnIO** driver) with automatic native Win32 fallbacks (`GlobalMemoryStatusEx`, `GetSystemPowerStatus`, `GetIfTable2`, `GetSystemTimes`, `CallNtPowerInformation`) so it never crashes even without extra drivers.
+- **Laptop-Safe Telemetry:** Powered by `LibreHardwareMonitorLib` (signed **PawnIO** driver) with automatic native Win32 fallbacks (`GlobalMemoryStatusEx`, `GetSystemPowerStatus`, `GetIfTable2`, `GetSystemTimes`, `CallNtPowerInformation`, `MSAcpi_ThermalZoneTemperature`) so it never crashes even without extra drivers.
 - **dGPU Sleep Protection:** Skips polling discrete NVIDIA/AMD GPUs when unplugged on battery so Optimus/switchable graphics stay asleep.
 - **Battery-Aware Polling:** Defaults to `2000ms` on AC and automatically slows to `4000ms` on battery.
 - **Two Switchable Layouts:**
   - **Horizontal Pill:** Ultra-thin bar ideal for pinning to the top edge of your screen.
   - **Vertical Card:** Compact stack ideal for a screen corner.
-- **Smart Thermal Color Coding:** Indicator dot and text shift subtly by temperature (`<70Â°C` white/cyan, `70â€“84Â°C` amber, `>=85Â°C` coral red).
+- **Smart Thermal Color Coding:** Indicator dot and text shift subtly by temperature (`<70°C` white/cyan, `70–84°C` amber, `>=85°C` coral red).
 - **Hover-to-Peek Details:** Hover `>600ms` when unlocked to expand NVMe SSD temperature and the Top 3 RAM/CPU-consuming processes.
 - **Stealth & Ghost Mode:** Hidden from Taskbar & Alt+Tab (`WS_EX_TOOLWINDOW`), snaps to screen edges, validates multi-monitor bounds, and supports `WS_EX_TRANSPARENT` click-through mode.
 - **Zero-UAC Boot Persistence:** Uses Windows Task Scheduler (`ONLOGON` with highest privileges) via the tray menu. 100% offline, zero telemetry.
@@ -31,7 +31,7 @@ No Electron, no WebView2, no background bloat. Designed to run continuously from
 | **Quick Show / Hide** | Double-click System Tray icon |
 | **Move & Edge Snap** | Left-click drag (when unlocked) |
 | **Settings & Toggles** | Right-click System Tray icon |
-| **Remove Startup Task** | `PulseBar.exe --uninstall-startup` |
+| **Install / Remove Startup Task** | `PulseBar.exe --install-startup` / `--uninstall-startup` |
 
 ---
 
@@ -69,25 +69,25 @@ Output is written to `publish\PulseBar.exe`. User configuration is stored locall
 ## Project Structure
 
 ```text
-â”œâ”€â”€ PulseBar.sln
-â”œâ”€â”€ build.ps1                      # Single-file self-contained publisher
-â””â”€â”€ PulseBar/
-    â”œâ”€â”€ Program.cs                 # Single-instance Mutex & app entrypoint
-    â”œâ”€â”€ app.manifest               # PerMonitorV2 DPI & asInvoker manifest
-    â”œâ”€â”€ Models/
-    â”‚   â”œâ”€â”€ AppConfig.cs           # JSON source-generated config model
-    â”‚   â””â”€â”€ TelemetrySnapshot.cs   # Display-equality struct for zero-waste repaints
-    â”œâ”€â”€ Sensors/
-    â”‚   â”œâ”€â”€ HardwareTelemetryService.cs  # LibreHardwareMonitorLib + dGPU sleep guard
-    â”‚   â””â”€â”€ NativeTelemetryFallback.cs   # Win32 fallbacks & on-demand process sampler
-    â”œâ”€â”€ Services/
-    â”‚   â”œâ”€â”€ ConfigService.cs       # %AppData%\PulseBar\config.json persistence
-    â”‚   â”œâ”€â”€ HotkeyService.cs       # Global RegisterHotKey manager
-    â”‚   â”œâ”€â”€ StartupTaskService.cs  # Windows Task Scheduler ONLOGON persistence
-    â”‚   â””â”€â”€ Win32Interop.cs        # DWM Acrylic, rounded corners, click-through, trimming
-    â””â”€â”€ UI/
-        â”œâ”€â”€ HudForm.cs             # Double-buffered GDI+ transparent HUD
-        â””â”€â”€ TrayController.cs      # System tray icon & context menu
+├── PulseBar.sln
+├── build.ps1                      # Single-file self-contained publisher
+└── PulseBar/
+    ├── Program.cs                 # Single-instance Mutex & app entrypoint
+    ├── app.manifest               # PerMonitorV2 DPI & asInvoker manifest
+    ├── Models/
+    │   ├── AppConfig.cs           # JSON source-generated config model
+    │   └── TelemetrySnapshot.cs   # Display-equality struct for zero-waste repaints
+    ├── Sensors/
+    │   ├── HardwareTelemetryService.cs  # LibreHardwareMonitorLib + dGPU sleep guard
+    │   └── NativeTelemetryFallback.cs   # Win32 fallbacks & on-demand process sampler
+    ├── Services/
+    │   ├── ConfigService.cs       # %AppData%\PulseBar\config.json persistence
+    │   ├── HotkeyService.cs       # Global RegisterHotKey manager
+    │   ├── StartupTaskService.cs  # Windows Task Scheduler ONLOGON persistence
+    │   └── Win32Interop.cs        # DWM Acrylic, rounded corners, click-through, trimming
+    └── UI/
+        ├── HudForm.cs             # Double-buffered GDI+ transparent HUD
+        └── TrayController.cs      # System tray icon & context menu
 ```
 
 ---

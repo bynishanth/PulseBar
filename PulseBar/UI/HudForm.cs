@@ -501,7 +501,7 @@ public sealed class HudForm : Form
         {
             DrawThermalDot(g, x, y + 4f, _snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent);
             x += 11f;
-            string tempStr = _snapshot.CpuTempCelsius.HasValue ? $"{_snapshot.CpuTempCelsius.Value,2}Â°" : "--Â°";
+            string tempStr = _snapshot.CpuTempCelsius.HasValue ? $"{_snapshot.CpuTempCelsius.Value,2}\u00B0" : "--\u00B0";
             string val = $" {_snapshot.CpuUsagePercent,2}% {tempStr} {_snapshot.CpuClockGhz:0.0}G";
             x = DrawMetricText(g, "CPU", val, x, y, GetThermalBrush(_snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent));
             drewAny = true;
@@ -539,7 +539,7 @@ public sealed class HudForm : Form
                 DrawThermalDot(g, x, y + 4f, _snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0);
                 x += 11f;
                 string usageStr = _snapshot.GpuUsagePercent.HasValue ? $"{_snapshot.GpuUsagePercent.Value,2}%" : "--%";
-                string tempStr = _snapshot.GpuTempCelsius.HasValue ? $"{_snapshot.GpuTempCelsius.Value,2}Â°" : "--Â°";
+                string tempStr = _snapshot.GpuTempCelsius.HasValue ? $"{_snapshot.GpuTempCelsius.Value,2}\u00B0" : "--\u00B0";
                 string vramStr = (_snapshot.GpuVramUsedTenthsGb.HasValue && _snapshot.GpuVramTotalTenthsGb.HasValue)
                     ? $" {_snapshot.GpuVramUsedTenthsGb.Value / 10.0:0.0}/{_snapshot.GpuVramTotalTenthsGb.Value / 10.0:0}G"
                     : string.Empty;
@@ -562,7 +562,7 @@ public sealed class HudForm : Form
             }
             string down = FormatSpeed(_snapshot.NetDownKbPerSec);
             string up = FormatSpeed(_snapshot.NetUpKbPerSec);
-            x = DrawMetricText(g, "NET", $" â†“{down} â†‘{up}", x, y, _cyanBrush);
+            x = DrawMetricText(g, "NET", $" \u2193{down} \u2191{up}", x, y, _cyanBrush);
             drewAny = true;
         }
 
@@ -607,7 +607,7 @@ public sealed class HudForm : Form
         if (cfg.ShowCpu)
         {
             DrawThermalDot(g, x, y + 4f, _snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent);
-            string tempStr = _snapshot.CpuTempCelsius.HasValue ? $"{_snapshot.CpuTempCelsius.Value,2}Â°C" : "--Â°C";
+            string tempStr = _snapshot.CpuTempCelsius.HasValue ? $"{_snapshot.CpuTempCelsius.Value,2}\u00B0C" : "--\u00B0C";
             string val = $" {_snapshot.CpuUsagePercent,3}%  {tempStr}  {_snapshot.CpuClockGhz:0.00}GHz";
             DrawMetricText(g, "CPU", val, x + 11f, y, GetThermalBrush(_snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent));
             y += 21f;
@@ -632,7 +632,7 @@ public sealed class HudForm : Form
             {
                 DrawThermalDot(g, x, y + 4f, _snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0);
                 string usageStr = _snapshot.GpuUsagePercent.HasValue ? $"{_snapshot.GpuUsagePercent.Value,3}%" : " --%";
-                string tempStr = _snapshot.GpuTempCelsius.HasValue ? $"{_snapshot.GpuTempCelsius.Value,2}Â°C" : "--Â°C";
+                string tempStr = _snapshot.GpuTempCelsius.HasValue ? $"{_snapshot.GpuTempCelsius.Value,2}\u00B0C" : "--\u00B0C";
                 string vramStr = (_snapshot.GpuVramUsedTenthsGb.HasValue && _snapshot.GpuVramTotalTenthsGb.HasValue)
                     ? $"  {_snapshot.GpuVramUsedTenthsGb.Value / 10.0:0.0}/{_snapshot.GpuVramTotalTenthsGb.Value / 10.0:0}G"
                     : string.Empty;
@@ -649,7 +649,7 @@ public sealed class HudForm : Form
         {
             string down = FormatSpeed(_snapshot.NetDownKbPerSec);
             string up = FormatSpeed(_snapshot.NetUpKbPerSec);
-            DrawMetricText(g, "NET", $" â†“{down}  â†‘{up}", x + 11f, y, _cyanBrush);
+            DrawMetricText(g, "NET", $" \u2193{down}  \u2191{up}", x + 11f, y, _cyanBrush);
             y += 21f;
         }
 
@@ -668,7 +668,7 @@ public sealed class HudForm : Form
 
     private void PaintPeekDetails(Graphics g, float x, float y)
     {
-        string nvme = _snapshot.NvmeTempCelsius.HasValue ? $"NVMe: {_snapshot.NvmeTempCelsius.Value}Â°C" : "NVMe: --Â°C";
+        string nvme = _snapshot.NvmeTempCelsius.HasValue ? $"NVMe: {_snapshot.NvmeTempCelsius.Value}\u00B0C" : "NVMe: --\u00B0C";
         g.DrawString(nvme, _smallFont, _cyanBrush, x, y);
 
         float procY = y + 14f;

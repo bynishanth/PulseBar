@@ -4,7 +4,7 @@ namespace PulseBar.Services;
 
 /// <summary>
 /// Manages boot-to-shutdown persistence via Windows Task Scheduler (ONLOGON with HIGHEST privileges)
-/// so hardware sensor access runs silently without triggering a UAC prompt.
+/// so hardware sensor access runs silently without triggering a UAC prompt at login.
 /// </summary>
 public static class StartupTaskService
 {
@@ -44,9 +44,60 @@ public static class StartupTaskService
             return false;
         }
 
+        string highestArgs = $"/Create /TN \"{TaskName}\" /TR \"\\\"{exePath}\\\"\" /SC ONLOGON /RL HIGHEST /F";
+
+        // 1. Try directly (succeeds if already running elevated)
+        if (RunSchtasksHidden(highestArgs, out string stderr) == 0)
+        {
+            return true;
+        }
+
+        // 2. Prompt once via UAC so Task Scheduler stores /RL HIGHEST (future boots have zero UAC)
+        if (RunSchtasksElevated(highestArgs) == 0)
+        {
+            return true;
+        }
+
+        // 3. Fallback: standard-user logon task if user declined UAC
+        string standardArgs = $"/Create /TN \"{TaskName}\" /TR \"\\\"{exePath}\\\"\" /SC ONLOGON /F";
+        if (RunSchtasksHidden(standardArgs, out stderr) == 0)
+        {
+            return true;
+        }
+
+        errorMessage = string.IsNullOrWhiteSpace(stderr)
+            ? "Failed to create Windows Task Scheduler startup entry."
+            : stderr.Trim();
+        return false;
+    }
+
+    public static bool Disable(out string? errorMessage)
+    {
+        errorMessage = null;
+        string deleteArgs = $"/Delete /TN \"{TaskName}\" /F";
+
+        int code = RunSchtasksHidden(deleteArgs, out string stderr);
+        if (code == 0 || stderr.Contains("cannot find", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (RunSchtasksElevated(deleteArgs) == 0)
+        {
+            return true;
+        }
+
+        errorMessage = string.IsNullOrWhiteSpace(stderr)
+            ? "Failed to remove Windows Task Scheduler startup entry."
+            : stderr.Trim();
+        return false;
+    }
+
+    private static int RunSchtasksHidden(string args, out string stderr)
+    {
+        stderr = string.Empty;
         try
         {
-            string args = $"/Create /TN \"{TaskName}\" /TR \"\\\"{exePath}\\\"\" /SC ONLOGON /RL HIGHEST /F";
             using var proc = Process.Start(new ProcessStartInfo
             {
                 FileName = "schtasks.exe",
@@ -57,67 +108,39 @@ public static class StartupTaskService
                 RedirectStandardError = true
             });
 
-            if (proc is null)
-            {
-                errorMessage = "Failed to launch schtasks.exe.";
-                return false;
-            }
-
-            string stderr = proc.StandardError.ReadToEnd();
+            if (proc is null) return -1;
+            stderr = proc.StandardError.ReadToEnd();
             proc.WaitForExit(5000);
-            if (proc.ExitCode != 0)
-            {
-                errorMessage = string.IsNullOrWhiteSpace(stderr)
-                    ? $"schtasks exited with code {proc.ExitCode}. Administrator rights may be required once to create an elevated logon task."
-                    : stderr.Trim();
-                return false;
-            }
-
-            return true;
+            return proc.ExitCode;
         }
         catch (Exception ex)
         {
-            errorMessage = ex.Message;
-            return false;
+            stderr = ex.Message;
+            return -1;
         }
     }
 
-    public static bool Disable(out string? errorMessage)
+    private static int RunSchtasksElevated(string args)
     {
-        errorMessage = null;
         try
         {
             using var proc = Process.Start(new ProcessStartInfo
             {
                 FileName = "schtasks.exe",
-                Arguments = $"/Delete /TN \"{TaskName}\" /F",
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
+                Arguments = args,
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = ProcessWindowStyle.Hidden
             });
 
-            if (proc is null)
-            {
-                errorMessage = "Failed to launch schtasks.exe.";
-                return false;
-            }
-
-            string stderr = proc.StandardError.ReadToEnd();
-            proc.WaitForExit(5000);
-            // ExitCode 0 = deleted; also treat "not found" as cleanly disabled
-            if (proc.ExitCode != 0 && !stderr.Contains("cannot find", StringComparison.OrdinalIgnoreCase))
-            {
-                errorMessage = stderr.Trim();
-                return false;
-            }
-
-            return true;
+            if (proc is null) return -1;
+            proc.WaitForExit(15000);
+            return proc.ExitCode;
         }
-        catch (Exception ex)
+        catch
         {
-            errorMessage = ex.Message;
-            return false;
+            // User canceled UAC or elevation failed
+            return -1;
         }
     }
 }

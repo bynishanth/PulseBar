@@ -11,6 +11,12 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Any(a => a.Equals("--install-startup", StringComparison.OrdinalIgnoreCase)))
+        {
+            bool ok = StartupTaskService.Enable(out _);
+            return ok ? 0 : 1;
+        }
+
         if (args.Any(a => a.Equals("--uninstall-startup", StringComparison.OrdinalIgnoreCase)))
         {
             bool ok = StartupTaskService.Disable(out _);

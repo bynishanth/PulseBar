@@ -33,16 +33,18 @@ public sealed class HudForm : Form
 
     // Cached GDI+ resources (zero per-paint allocations)
     private readonly Font _mainFont;
+    private readonly Font _badgeFont;
     private readonly Font _smallFont;
-    private readonly SolidBrush _labelBrush = new(Color.FromArgb(175, 195, 215));
+    private readonly SolidBrush _labelBrush = new(Color.FromArgb(148, 178, 212));
     private readonly SolidBrush _normalTextBrush = new(Color.FromArgb(245, 248, 255));
-    private readonly SolidBrush _cyanBrush = new(Color.FromArgb(115, 220, 255));
-    private readonly SolidBrush _amberBrush = new(Color.FromArgb(255, 185, 80));
-    private readonly SolidBrush _coralBrush = new(Color.FromArgb(255, 100, 115));
+    private readonly SolidBrush _cyanBrush = new(Color.FromArgb(95, 215, 255));
+    private readonly SolidBrush _amberBrush = new(Color.FromArgb(255, 185, 75));
+    private readonly SolidBrush _coralBrush = new(Color.FromArgb(255, 95, 112));
     private readonly SolidBrush _mutedBrush = new(Color.FromArgb(150, 165, 182));
-    private readonly Pen _borderPen = new(Color.FromArgb(85, 255, 255, 255), 1f);
-    private readonly Pen _specularRimPen = new(Color.FromArgb(145, 255, 255, 255), 1f);
-    private readonly Pen _dividerPen = new(Color.FromArgb(55, 255, 255, 255), 1f);
+    private readonly SolidBrush _trackBrush = new(Color.FromArgb(42, 255, 255, 255));
+    private readonly Pen _borderPen = new(Color.FromArgb(90, 255, 255, 255), 1f);
+    private readonly Pen _specularRimPen = new(Color.FromArgb(155, 255, 255, 255), 1f);
+    private readonly Pen _dividerPen = new(Color.FromArgb(50, 255, 255, 255), 1f);
     private readonly StringFormat _typoFormat = new(StringFormat.GenericTypographic)
     {
         FormatFlags = StringFormatFlags.MeasureTrailingSpaces
@@ -73,7 +75,8 @@ public sealed class HudForm : Form
             ControlStyles.ResizeRedraw,
             true);
 
-        _mainFont = CreateMonospaceFont(9.25f, FontStyle.Regular);
+        _mainFont = CreateMonospaceFont(9.0f, FontStyle.Regular);
+        _badgeFont = new Font("Segoe UI", 7.75f, FontStyle.Bold, GraphicsUnit.Point);
         _smallFont = CreateMonospaceFont(8.0f, FontStyle.Regular);
 
         _pollTimer = new System.Windows.Forms.Timer
@@ -416,12 +419,12 @@ public sealed class HudForm : Form
 
         if (cfg.Layout == LayoutMode.HorizontalPill)
         {
-            w = 880;
-            h = _isHoverExpanded ? 92 : 32;
+            w = 820;
+            h = _isHoverExpanded ? 96 : 36;
         }
         else
         {
-            w = 305;
+            w = 312;
             int rows = 0;
             if (cfg.ShowCpu) rows++;
             if (cfg.ShowRam) rows++;
@@ -430,7 +433,7 @@ public sealed class HudForm : Form
             if (cfg.ShowBattery) rows++;
             rows = Math.Max(rows, 1);
 
-            h = 16 + rows * 21;
+            h = 18 + rows * 25;
             if (_isHoverExpanded)
             {
                 h += 62;
@@ -492,18 +495,22 @@ public sealed class HudForm : Form
 
     private void PaintHorizontalPill(Graphics g, AppConfig cfg)
     {
-        float x = 12f;
-        const float y = 8f;
+        float x = 13f;
+        const float y = 7f;
+        const float barY = 27f;
         const float gap = 14f;
         bool drewAny = false;
 
         if (cfg.ShowCpu)
         {
-            DrawThermalDot(g, x, y + 4f, _snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent);
+            float segStart = x;
+            DrawThermalDot(g, x, y + 5f, _snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent);
             x += 11f;
             string tempStr = _snapshot.CpuTempCelsius.HasValue ? $"{_snapshot.CpuTempCelsius.Value,2}\u00B0" : "--\u00B0";
-            string val = $" {_snapshot.CpuUsagePercent,2}% {tempStr} {_snapshot.CpuClockGhz:0.0}G";
-            x = DrawMetricText(g, "CPU", val, x, y, GetThermalBrush(_snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent));
+            string val = $"{_snapshot.CpuUsagePercent,2}% {tempStr} {_snapshot.CpuClockGhz:0.0}G";
+            SolidBrush cpuBrush = GetThermalBrush(_snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent);
+            x = DrawMetricText(g, "CPU", val, x, y, cpuBrush);
+            DrawMicroBar(g, segStart, barY, x - segStart, _snapshot.CpuUsagePercent, cpuBrush == _normalTextBrush ? _cyanBrush : cpuBrush);
             drewAny = true;
         }
 
@@ -512,13 +519,16 @@ public sealed class HudForm : Form
             if (drewAny)
             {
                 x += gap * 0.5f;
-                DrawVerticalDivider(g, x, 7f, 25f);
+                DrawVerticalDivider(g, x, 8f, 28f);
                 x += gap * 0.5f;
             }
+            float segStart = x;
             double usedGb = _snapshot.RamUsedTenthsGb / 10.0;
             double totalGb = _snapshot.RamTotalTenthsGb / 10.0;
-            string val = $" {usedGb:0.0}/{totalGb:0}G {_snapshot.RamUsagePercent,2}%";
+            string val = $"{usedGb:0.0}/{totalGb:0}G {_snapshot.RamUsagePercent,2}%";
             x = DrawMetricText(g, "RAM", val, x, y, _normalTextBrush);
+            SolidBrush ramBrush = _snapshot.RamUsagePercent >= 88 ? _coralBrush : (_snapshot.RamUsagePercent >= 75 ? _amberBrush : _cyanBrush);
+            DrawMicroBar(g, segStart, barY, x - segStart, _snapshot.RamUsagePercent, ramBrush);
             drewAny = true;
         }
 
@@ -527,27 +537,30 @@ public sealed class HudForm : Form
             if (drewAny)
             {
                 x += gap * 0.5f;
-                DrawVerticalDivider(g, x, 7f, 25f);
+                DrawVerticalDivider(g, x, 8f, 28f);
                 x += gap * 0.5f;
             }
+            float segStart = x;
             if (_snapshot.GpuSleeping)
             {
-                x = DrawMetricText(g, "GPU", " SLEEP", x, y, _mutedBrush);
+                x = DrawMetricText(g, "GPU", "SLEEP", x, y, _mutedBrush);
             }
             else if (_snapshot.GpuUsagePercent.HasValue || _snapshot.GpuTempCelsius.HasValue)
             {
-                DrawThermalDot(g, x, y + 4f, _snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0);
+                DrawThermalDot(g, x, y + 5f, _snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0);
                 x += 11f;
                 string usageStr = _snapshot.GpuUsagePercent.HasValue ? $"{_snapshot.GpuUsagePercent.Value,2}%" : "--%";
                 string tempStr = _snapshot.GpuTempCelsius.HasValue ? $"{_snapshot.GpuTempCelsius.Value,2}\u00B0" : "--\u00B0";
                 string vramStr = (_snapshot.GpuVramUsedTenthsGb.HasValue && _snapshot.GpuVramTotalTenthsGb.HasValue)
                     ? $" {_snapshot.GpuVramUsedTenthsGb.Value / 10.0:0.0}/{_snapshot.GpuVramTotalTenthsGb.Value / 10.0:0}G"
                     : string.Empty;
-                x = DrawMetricText(g, "GPU", $" {usageStr} {tempStr}{vramStr}", x, y, GetThermalBrush(_snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0));
+                SolidBrush gpuBrush = GetThermalBrush(_snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0);
+                x = DrawMetricText(g, "GPU", $"{usageStr} {tempStr}{vramStr}", x, y, gpuBrush);
+                DrawMicroBar(g, segStart, barY, x - segStart, _snapshot.GpuUsagePercent ?? 0, gpuBrush == _normalTextBrush ? _cyanBrush : gpuBrush);
             }
             else
             {
-                x = DrawMetricText(g, "GPU", " N/A", x, y, _mutedBrush);
+                x = DrawMetricText(g, "GPU", "N/A", x, y, _mutedBrush);
             }
             drewAny = true;
         }
@@ -557,12 +570,12 @@ public sealed class HudForm : Form
             if (drewAny)
             {
                 x += gap * 0.5f;
-                DrawVerticalDivider(g, x, 7f, 25f);
+                DrawVerticalDivider(g, x, 8f, 28f);
                 x += gap * 0.5f;
             }
             string down = FormatSpeed(_snapshot.NetDownKbPerSec);
             string up = FormatSpeed(_snapshot.NetUpKbPerSec);
-            x = DrawMetricText(g, "NET", $" \u2193{down} \u2191{up}", x, y, _cyanBrush);
+            x = DrawMetricText(g, "NET", $"\u2193{down} \u2191{up}", x, y, _cyanBrush);
             drewAny = true;
         }
 
@@ -571,13 +584,19 @@ public sealed class HudForm : Form
             if (drewAny)
             {
                 x += gap * 0.5f;
-                DrawVerticalDivider(g, x, 7f, 25f);
+                DrawVerticalDivider(g, x, 8f, 28f);
                 x += gap * 0.5f;
             }
+            float segStart = x;
             x = DrawBatteryMetric(g, x, y);
+            if (_snapshot.BatteryPresent)
+            {
+                SolidBrush batBarBrush = _snapshot.BatteryPercent <= 20 && !_snapshot.BatteryOnAc ? _coralBrush : _cyanBrush;
+                DrawMicroBar(g, segStart, barY, x - segStart, _snapshot.BatteryPercent, batBarBrush);
+            }
         }
 
-        int desiredWidth = Math.Max(220, (int)Math.Ceiling(x + 12f));
+        int desiredWidth = Math.Max(220, (int)Math.Ceiling(x + 13f));
         if (Math.Abs(Width - desiredWidth) > 2 && IsHandleCreated)
         {
             BeginInvoke(() =>
@@ -594,69 +613,81 @@ public sealed class HudForm : Form
 
         if (_isHoverExpanded)
         {
-            g.DrawLine(_dividerPen, 10f, 32f, Width - 10f, 32f);
-            PaintPeekDetails(g, 12f, 38f);
+            g.DrawLine(_dividerPen, 10f, 36f, Width - 10f, 36f);
+            PaintPeekDetails(g, 13f, 42f);
         }
     }
 
     private void PaintVerticalCard(Graphics g, AppConfig cfg)
     {
-        float y = 9f;
-        const float x = 11f;
+        float y = 10f;
+        const float x = 12f;
+        float barWidth = Width - 24f;
 
         if (cfg.ShowCpu)
         {
-            DrawThermalDot(g, x, y + 4f, _snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent);
+            DrawThermalDot(g, x, y + 5f, _snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent);
             string tempStr = _snapshot.CpuTempCelsius.HasValue ? $"{_snapshot.CpuTempCelsius.Value,2}\u00B0C" : "--\u00B0C";
-            string val = $" {_snapshot.CpuUsagePercent,3}%  {tempStr}  {_snapshot.CpuClockGhz:0.00}GHz";
-            DrawMetricText(g, "CPU", val, x + 11f, y, GetThermalBrush(_snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent));
-            y += 21f;
+            string val = $"{_snapshot.CpuUsagePercent,3}%  {tempStr}  {_snapshot.CpuClockGhz:0.00}GHz";
+            SolidBrush cpuBrush = GetThermalBrush(_snapshot.CpuTempCelsius, _snapshot.CpuUsagePercent);
+            DrawMetricText(g, "CPU", val, x + 11f, y, cpuBrush);
+            DrawMicroBar(g, x, y + 19f, barWidth, _snapshot.CpuUsagePercent, cpuBrush == _normalTextBrush ? _cyanBrush : cpuBrush);
+            y += 25f;
         }
 
         if (cfg.ShowRam)
         {
             double usedGb = _snapshot.RamUsedTenthsGb / 10.0;
             double totalGb = _snapshot.RamTotalTenthsGb / 10.0;
-            string val = $" {usedGb,4:0.0}/{totalGb:0.0} GB  ({_snapshot.RamUsagePercent,2}%)";
+            string val = $"{usedGb,4:0.0}/{totalGb:0.0} GB  ({_snapshot.RamUsagePercent,2}%)";
             DrawMetricText(g, "RAM", val, x + 11f, y, _normalTextBrush);
-            y += 21f;
+            SolidBrush ramBrush = _snapshot.RamUsagePercent >= 88 ? _coralBrush : (_snapshot.RamUsagePercent >= 75 ? _amberBrush : _cyanBrush);
+            DrawMicroBar(g, x, y + 19f, barWidth, _snapshot.RamUsagePercent, ramBrush);
+            y += 25f;
         }
 
         if (cfg.ShowGpu)
         {
             if (_snapshot.GpuSleeping)
             {
-                DrawMetricText(g, "GPU", " Sleeping (Battery Safe)", x + 11f, y, _mutedBrush);
+                DrawMetricText(g, "GPU", "Sleeping (Battery Safe)", x + 11f, y, _mutedBrush);
             }
             else if (_snapshot.GpuUsagePercent.HasValue || _snapshot.GpuTempCelsius.HasValue)
             {
-                DrawThermalDot(g, x, y + 4f, _snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0);
-                string usageStr = _snapshot.GpuUsagePercent.HasValue ? $"{_snapshot.GpuUsagePercent.Value,3}%" : " --%";
+                DrawThermalDot(g, x, y + 5f, _snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0);
+                string usageStr = _snapshot.GpuUsagePercent.HasValue ? $"{_snapshot.GpuUsagePercent.Value,3}%" : "--%";
                 string tempStr = _snapshot.GpuTempCelsius.HasValue ? $"{_snapshot.GpuTempCelsius.Value,2}\u00B0C" : "--\u00B0C";
                 string vramStr = (_snapshot.GpuVramUsedTenthsGb.HasValue && _snapshot.GpuVramTotalTenthsGb.HasValue)
                     ? $"  {_snapshot.GpuVramUsedTenthsGb.Value / 10.0:0.0}/{_snapshot.GpuVramTotalTenthsGb.Value / 10.0:0}G"
                     : string.Empty;
-                DrawMetricText(g, "GPU", $" {usageStr}  {tempStr}{vramStr}", x + 11f, y, GetThermalBrush(_snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0));
+                SolidBrush gpuBrush = GetThermalBrush(_snapshot.GpuTempCelsius, _snapshot.GpuUsagePercent ?? 0);
+                DrawMetricText(g, "GPU", $"{usageStr}  {tempStr}{vramStr}", x + 11f, y, gpuBrush);
+                DrawMicroBar(g, x, y + 19f, barWidth, _snapshot.GpuUsagePercent ?? 0, gpuBrush == _normalTextBrush ? _cyanBrush : gpuBrush);
             }
             else
             {
-                DrawMetricText(g, "GPU", " Unavailable", x + 11f, y, _mutedBrush);
+                DrawMetricText(g, "GPU", "Unavailable", x + 11f, y, _mutedBrush);
             }
-            y += 21f;
+            y += 25f;
         }
 
         if (cfg.ShowNet)
         {
             string down = FormatSpeed(_snapshot.NetDownKbPerSec);
             string up = FormatSpeed(_snapshot.NetUpKbPerSec);
-            DrawMetricText(g, "NET", $" \u2193{down}  \u2191{up}", x + 11f, y, _cyanBrush);
-            y += 21f;
+            DrawMetricText(g, "NET", $"\u2193{down}  \u2191{up}", x + 11f, y, _cyanBrush);
+            y += 25f;
         }
 
         if (cfg.ShowBattery)
         {
             DrawBatteryMetric(g, x + 11f, y);
-            y += 21f;
+            if (_snapshot.BatteryPresent)
+            {
+                SolidBrush batBarBrush = _snapshot.BatteryPercent <= 20 && !_snapshot.BatteryOnAc ? _coralBrush : _cyanBrush;
+                DrawMicroBar(g, x, y + 19f, barWidth, _snapshot.BatteryPercent, batBarBrush);
+            }
+            y += 25f;
         }
 
         if (_isHoverExpanded)
@@ -689,10 +720,10 @@ public sealed class HudForm : Form
     {
         if (!_snapshot.BatteryPresent)
         {
-            return DrawMetricText(g, "PWR", " AC", x, y, _normalTextBrush);
+            return DrawMetricText(g, "PWR", "AC", x, y, _normalTextBrush);
         }
 
-        string state = _snapshot.BatteryCharging ? "+" : (_snapshot.BatteryOnAc ? "=" : "-");
+        string state = _snapshot.BatteryCharging ? "+" : (_snapshot.BatteryOnAc ? "AC" : "");
         string watts = _snapshot.BatteryTenthsWatts.HasValue
             ? $" {_snapshot.BatteryTenthsWatts.Value / 10.0:0.0}W"
             : string.Empty;
@@ -704,17 +735,30 @@ public sealed class HudForm : Form
             ? _coralBrush
             : _normalTextBrush;
 
-        return DrawMetricText(g, "BAT", $" {_snapshot.BatteryPercent,3}%{state}{watts}{eta}", x, y, brush);
+        string sep = state.Length > 0 ? $" {state}" : string.Empty;
+        return DrawMetricText(g, "BAT", $"{_snapshot.BatteryPercent,2}%{sep}{watts}{eta}", x, y, brush);
     }
 
     private float DrawMetricText(Graphics g, string label, string value, float x, float y, SolidBrush valueBrush)
     {
-        g.DrawString(label, _mainFont, _labelBrush, x, y, _typoFormat);
-        float labelWidth = g.MeasureString(label, _mainFont, PointF.Empty, _typoFormat).Width;
-        float valueX = x + labelWidth + 2f;
+        g.DrawString(label, _badgeFont, _labelBrush, x, y + 1f, _typoFormat);
+        float labelWidth = g.MeasureString(label, _badgeFont, PointF.Empty, _typoFormat).Width;
+        float valueX = x + labelWidth + 6f;
         g.DrawString(value, _mainFont, valueBrush, valueX, y, _typoFormat);
         float valueWidth = g.MeasureString(value, _mainFont, PointF.Empty, _typoFormat).Width;
         return valueX + valueWidth;
+    }
+
+    private void DrawMicroBar(Graphics g, float x, float y, float width, int percent, SolidBrush fillBrush)
+    {
+        if (width < 12f) return;
+        const float barHeight = 2.5f;
+        g.FillRectangle(_trackBrush, x, y, width, barHeight);
+        float fillWidth = Math.Clamp(percent / 100f, 0f, 1f) * width;
+        if (fillWidth >= 1f)
+        {
+            g.FillRectangle(fillBrush, x, y, fillWidth, barHeight);
+        }
     }
 
     private void DrawThermalDot(Graphics g, float x, float y, int? tempCelsius, int usagePercent)
@@ -746,9 +790,9 @@ public sealed class HudForm : Form
     {
         if (kbPerSec >= 1024)
         {
-            return $"{kbPerSec / 1024.0,4:0.0}M";
+            return $"{kbPerSec / 1024.0:0.0}M";
         }
-        return $"{kbPerSec,4}K";
+        return $"{kbPerSec}K";
     }
 
     private static Font CreateMonospaceFont(float size, FontStyle style)
@@ -778,6 +822,7 @@ public sealed class HudForm : Form
             _hotkeyService.Dispose();
 
             _mainFont.Dispose();
+            _badgeFont.Dispose();
             _smallFont.Dispose();
             _labelBrush.Dispose();
             _normalTextBrush.Dispose();
@@ -785,6 +830,7 @@ public sealed class HudForm : Form
             _amberBrush.Dispose();
             _coralBrush.Dispose();
             _mutedBrush.Dispose();
+            _trackBrush.Dispose();
             _borderPen.Dispose();
             _specularRimPen.Dispose();
             _dividerPen.Dispose();

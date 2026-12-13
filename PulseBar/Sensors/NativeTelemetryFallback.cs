@@ -398,23 +398,51 @@ internal static class NativeTelemetryFallback
 
     #endregion
 
-    #region ACPI Thermal Zone Fallback (root\WMI)
+    #region Thermal Zone Fallback (root\WMI + root\CIMV2)
 
-    private static System.Management.ManagementObjectSearcher? _thermalSearcher;
-    private static bool _thermalSearchFailed;
+    private static System.Management.ManagementObjectSearcher? _wmiThermalSearcher;
+    private static System.Management.ManagementObjectSearcher? _cimThermalSearcher;
+    private static long _lastThermalFailTicks;
 
     public static int? ReadAcpiTempCelsius()
     {
-        if (_thermalSearchFailed) return null;
+        // If both queries failed recently, wait 30s before retrying
+        if (_lastThermalFailTicks != 0)
+        {
+            double elapsedSec = (double)(Stopwatch.GetTimestamp() - _lastThermalFailTicks) / Stopwatch.Frequency;
+            if (elapsedSec < 30.0) return null;
+        }
 
+        // 1. Try root\WMI MSAcpi_ThermalZoneTemperature (highest precision when elevated)
+        int? wmiTemp = TryQueryWmiThermal();
+        if (wmiTemp.HasValue)
+        {
+            _lastThermalFailTicks = 0;
+            return wmiTemp;
+        }
+
+        // 2. Try root\CIMV2 Win32_PerfFormattedData_Counters_ThermalZoneInformation (works WITHOUT Admin!)
+        int? cimTemp = TryQueryCimThermal();
+        if (cimTemp.HasValue)
+        {
+            _lastThermalFailTicks = 0;
+            return cimTemp;
+        }
+
+        _lastThermalFailTicks = Stopwatch.GetTimestamp();
+        return null;
+    }
+
+    private static int? TryQueryWmiThermal()
+    {
         try
         {
-            _thermalSearcher ??= new System.Management.ManagementObjectSearcher(
+            _wmiThermalSearcher ??= new System.Management.ManagementObjectSearcher(
                 @"root\WMI",
                 "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
 
             int? maxCelsius = null;
-            using var results = _thermalSearcher.Get();
+            using var results = _wmiThermalSearcher.Get();
             foreach (System.Management.ManagementBaseObject obj in results)
             {
                 using (obj)
@@ -433,7 +461,48 @@ internal static class NativeTelemetryFallback
         }
         catch
         {
-            _thermalSearchFailed = true;
+            return null;
+        }
+    }
+
+    private static int? TryQueryCimThermal()
+    {
+        try
+        {
+            _cimThermalSearcher ??= new System.Management.ManagementObjectSearcher(
+                @"root\CIMV2",
+                "SELECT Temperature, HighPrecisionTemperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation");
+
+            int? maxCelsius = null;
+            using var results = _cimThermalSearcher.Get();
+            foreach (System.Management.ManagementBaseObject obj in results)
+            {
+                using (obj)
+                {
+                    double? celsius = null;
+                    if (obj["HighPrecisionTemperature"] is uint hp && hp > 2732)
+                    {
+                        celsius = hp / 10.0 - 273.15;
+                    }
+                    else if (obj["Temperature"] is uint k && k > 273)
+                    {
+                        celsius = k - 273.15;
+                    }
+
+                    if (celsius.HasValue)
+                    {
+                        int c = (int)Math.Round(celsius.Value);
+                        if (c is > 10 and < 130 && (maxCelsius is null || c > maxCelsius.Value))
+                        {
+                            maxCelsius = c;
+                        }
+                    }
+                }
+            }
+            return maxCelsius;
+        }
+        catch
+        {
             return null;
         }
     }

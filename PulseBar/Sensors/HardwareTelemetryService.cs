@@ -11,6 +11,8 @@ public sealed class HardwareTelemetryService : IDisposable
 {
     private Computer? _computer;
     private bool _disposed;
+    private int _initRetries;
+    private long _lastInitAttemptTicks;
 
     // Cached hardware & sensor handles (populated once at startup)
     private IHardware? _cpuHardware;
@@ -222,6 +224,17 @@ public sealed class HardwareTelemetryService : IDisposable
 
     public void Sample(ref TelemetrySnapshot snapshot, bool includePeekDetails, bool protectDiscreteGpuOnBattery)
     {
+        // Retry LibreHardwareMonitor initialization up to 3 times (30s apart) if PawnIO wasn't ready at early boot
+        if ((!IsLibreHardwareAvailable || _cpuPackageTempSensor is null) && _initRetries < 3)
+        {
+            double elapsedSec = (double)(System.Diagnostics.Stopwatch.GetTimestamp() - _lastInitAttemptTicks) / System.Diagnostics.Stopwatch.Frequency;
+            if (elapsedSec >= 30.0)
+            {
+                _initRetries++;
+                _lastInitAttemptTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+                ReinitializeHardware();
+            }
+        }
         // 1. Native Power & Battery (always fast, zero-alloc, tells us AC vs Battery first)
         NativeTelemetryFallback.ReadPowerStatus(
             out snapshot.BatteryPresent,
@@ -432,6 +445,29 @@ public sealed class HardwareTelemetryService : IDisposable
         }
 
         return maxTemp;
+    }
+
+    private void ReinitializeHardware()
+    {
+        try
+        {
+            _computer?.Close();
+        }
+        catch
+        {
+            // Ignore
+        }
+        _computer = null;
+        _cpuHardware = null;
+        _cpuPackageTempSensor = null;
+        _cpuTotalLoadSensor = null;
+        _cpuClockSensors.Clear();
+        _discreteGpuHardware = null;
+        _integratedGpuHardware = null;
+        _batteryHardware = null;
+        _storageHardware.Clear();
+        _storageTempSensors.Clear();
+        Initialize();
     }
 
     public void Dispose()

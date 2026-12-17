@@ -25,6 +25,8 @@ public sealed class HudForm : Form
     private bool _hasSampled;
 
     private bool _isSessionLocked;
+    private bool _isPausedForFullscreen;
+    private bool _userHidden;
     private bool _isHoverExpanded;
     private bool _didInitialTrim;
     private bool _isDragging;
@@ -179,13 +181,16 @@ public sealed class HudForm : Form
 
     public void ToggleVisibility()
     {
-        if (Visible)
+        if (Visible || _isPausedForFullscreen)
         {
+            _userHidden = true;
+            _isPausedForFullscreen = false;
             Hide();
             _pollTimer.Stop();
         }
         else
         {
+            _userHidden = false;
             Show();
             ApplyVisualAndWindowModes();
             if (!_isSessionLocked)
@@ -210,7 +215,29 @@ public sealed class HudForm : Form
 
     private void OnPollTick(object? sender, EventArgs e)
     {
-        if (_isSessionLocked || !Visible) return;
+        if (_isSessionLocked || _userHidden) return;
+
+        bool fullscreen = IsHandleCreated && Win32Interop.IsFullscreenAppActive(Handle);
+        if (fullscreen)
+        {
+            if (!_isPausedForFullscreen)
+            {
+                _isPausedForFullscreen = true;
+                if (Visible) Hide();
+            }
+            return;
+        }
+
+        if (_isPausedForFullscreen)
+        {
+            _isPausedForFullscreen = false;
+            Show();
+            ApplyVisualAndWindowModes();
+            SampleAndUpdate(forceInvalidate: true);
+            return;
+        }
+
+        if (!Visible) return;
         SampleAndUpdate(forceInvalidate: false);
     }
 

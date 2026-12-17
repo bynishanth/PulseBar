@@ -103,6 +103,64 @@ internal static class Win32Interop
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EmptyWorkingSet(IntPtr hProcess);
 
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int pquns);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetShellWindow();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetDesktopWindow();
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    public static bool IsFullscreenAppActive(IntPtr ownHwnd)
+    {
+        try
+        {
+            // 1. Official Windows D3D fullscreen / presentation check
+            if (SHQueryUserNotificationState(out int state) == 0 && (state == 3 || state == 4))
+            {
+                return true;
+            }
+
+            // 2. Borderless fullscreen game check (foreground window covers entire monitor)
+            IntPtr fg = GetForegroundWindow();
+            if (fg == IntPtr.Zero || fg == ownHwnd || fg == GetShellWindow() || fg == GetDesktopWindow())
+            {
+                return false;
+            }
+
+            if (GetWindowRect(fg, out RECT r))
+            {
+                Rectangle bounds = Screen.FromHandle(fg).Bounds;
+                int w = r.Right - r.Left;
+                int h = r.Bottom - r.Top;
+                if (w >= bounds.Width && h >= bounds.Height && r.Left <= bounds.Left && r.Top <= bounds.Top)
+                {
+                    return true;
+                }
+            }
+        }
+        catch
+        {
+            // Ignore
+        }
+
+        return false;
+    }
+
     public static void TrimWorkingSet()
     {
         try
